@@ -1,0 +1,71 @@
+# 二进制文件
+*.exe
+*.dll
+*.so
+*.dylib
+bin/
+*.app
+*.dmg
+*.pkg
+*.deb
+*.rpm
+*.AppImage
+
+# 构建输出
+dist/
+build/
+release/
+*.log
+*.tmp
+
+# 依赖
+node_modules/
+vendor/
+
+# 环境配置
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# IDE配置
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 操作系统
+.DS_Store
+Thumbs.db
+
+# 测试覆盖率
+coverage.out
+coverage.html
+test-reports/
+
+# 临时文件
+tmp/
+temp/
+*.bak
+*.backup
+
+# Docker
+.dockerignore
+
+# 缓存
+.cache/
+.parcel-cache/
+
+# Electron
+dist_electron/
+
+# 备份文件
+backups/
+*.sql
+*.rdb
+
+# 部署相关
+deployment/
+releases/

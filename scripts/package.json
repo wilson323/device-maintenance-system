@@ -1,0 +1,49 @@
+{
+  "name": "device-maintenance-scripts",
+  "version": "1.0.0",
+  "description": "Device Maintenance System - Development and Deployment Scripts",
+  "main": "index.js",
+  "scripts": {
+    "dev": "./scripts/dev-startup.sh",
+    "dev:deps": "./scripts/dev-startup.sh deps",
+    "dev:db": "./scripts/dev-startup.sh db",
+    "dev:server": "./scripts/dev-startup.sh server",
+    "dev:client": "./scripts/dev-startup.sh client",
+    "stop": "./scripts/stop-dev.sh",
+    "build": "./scripts/build-client.sh",
+    "build:clean": "./scripts/build-client.sh --clean",
+    "build:dev": "./scripts/build-client.sh --env development",
+    "docker": "./scripts/docker-dev.sh",
+    "docker:dev": "./scripts/docker-dev.sh dev",
+    "docker:prod": "./scripts/docker-dev.sh prod",
+    "docker:logs": "./scripts/docker-dev.sh logs",
+    "deploy": "./scripts/deploy.sh deploy",
+    "deploy:status": "./scripts/deploy.sh status",
+    "deploy:logs": "./scripts/deploy.sh logs",
+    "deploy:backup": "./scripts/deploy.sh backup",
+    "test": "echo \"No tests specified\" && exit 0"
+  },
+  "keywords": [
+    "device-maintenance",
+    "development",
+    "deployment",
+    "scripts"
+  ],
+  "author": "Device Maintenance Team",
+  "license": "MIT",
+  "devDependencies": {
+    "husky": "^8.0.3",
+    "lint-staged": "^13.2.3"
+  },
+  "husky": {
+    "hooks": {
+      "pre-commit": "lint-staged"
+    }
+  },
+  "lint-staged": {
+    "*.sh": [
+      "shellcheck --external-sources",
+      "git add"
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+# Test Dockerfile for Device Maintenance System
+# This Dockerfile is used for running tests in CI/CD pipelines
+
+FROM golang:1.21-alpine AS test-builder
+
+# Set working directory
+WORKDIR /app
+
+# Install system dependencies
+RUN apk add --no-cache \
+    git \
+    curl \
+    bash \
+    docker-cli \
+    postgresql-client \
+    redis
+
+# Copy go mod files
+COPY go.mod go.sum ./
+
+# Download dependencies
+RUN go mod download
+
+# Copy test utilities and configuration
+COPY tests/ ./tests/
+COPY scripts/ ./scripts/
+COPY docker-compose.test.yml ./
+
+# Install test tools
+RUN go install github.com/golang/mock/mockgen@latest
+RUN go install github.com/securecodewarrior/gosec/v2/cmd/gosec@latest
+
+# Generate mocks
+RUN go generate ./...
+
+# Set test environment variables
+ENV INTEGRATION_TEST=false
+ENV PERFORMANCE_TEST=false
+ENV SECURITY_TEST=false
+ENV E2E_TEST=false
+ENV TEST_LOG_LEVEL=info
+
+# Default command (can be overridden)
+CMD ["go", "test", "-v", "./tests/..."]

@@ -1,0 +1,222 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: test-postgres
+    environment:
+      POSTGRES_USER: testuser
+      POSTGRES_PASSWORD: testpass
+      POSTGRES_DB: testdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U testuser -d testdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - test-network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: test-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - test-network
+
+  # Test Runner (Go)
+  test-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    container_name: test-runner
+    environment:
+      - TEST_DB_HOST=postgres
+      - TEST_DB_PORT=5432
+      - TEST_DB_USER=testuser
+      - TEST_DB_PASSWORD=testpass
+      - TEST_DB_NAME=testdb
+      - TEST_REDIS_HOST=redis
+      - TEST_REDIS_PORT=6379
+      - TEST_SERVER_HOST=localhost
+      - TEST_SERVER_PORT=8080
+      - TEST_JWT_SECRET=test-secret-key
+      - INTEGRATION_TEST=true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - test-reports:/app/test-reports
+    networks:
+      - test-network
+    command: ["go", "test", "-v", "./tests/..."]
+
+  # Performance Test Runner
+  perf-test-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    container_name: perf-test-runner
+    environment:
+      - TEST_DB_HOST=postgres
+      - TEST_DB_PORT=5432
+      - TEST_DB_USER=testuser
+      - TEST_DB_PASSWORD=testpass
+      - TEST_DB_NAME=testdb
+      - TEST_REDIS_HOST=redis
+      - TEST_REDIS_PORT=6379
+      - PERFORMANCE_TEST=true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - test-reports:/app/test-reports
+    networks:
+      - test-network
+    command: ["go", "test", "-v", "-bench=.", "./tests/performance/..."]
+    profiles:
+      - performance
+
+  # Security Test Runner
+  security-test-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    container_name: security-test-runner
+    environment:
+      - TEST_DB_HOST=postgres
+      - TEST_DB_PORT=5432
+      - TEST_DB_USER=testuser
+      - TEST_DB_PASSWORD=testpass
+      - TEST_DB_NAME=testdb
+      - TEST_REDIS_HOST=redis
+      - TEST_REDIS_PORT=6379
+      - SECURITY_TEST=true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - test-reports:/app/test-reports
+    networks:
+      - test-network
+    command: ["go", "test", "-v", "./tests/security/..."]
+    profiles:
+      - security
+
+  # E2E Test Runner
+  e2e-test-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    container_name: e2e-test-runner
+    environment:
+      - TEST_DB_HOST=postgres
+      - TEST_DB_PORT=5432
+      - TEST_DB_USER=testuser
+      - TEST_DB_PASSWORD=testpass
+      - TEST_DB_NAME=testdb
+      - TEST_REDIS_HOST=redis
+      - TEST_REDIS_PORT=6379
+      - E2E_TEST=true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - test-reports:/app/test-reports
+    networks:
+      - test-network
+    command: ["go", "test", "-v", "./tests/e2e/..."]
+    profiles:
+      - e2e
+
+  # Mock Server (for integration testing)
+  mock-server:
+    image: mockserver/mockserver:latest
+    container_name: test-mock-server
+    ports:
+      - "1080:1080"
+    environment:
+      - MOCKSERVER_PROPERTY_FILE=/config/mockserver.properties
+    volumes:
+      - ./tests/config/mockserver:/config
+    networks:
+      - test-network
+    profiles:
+      - mock
+
+  # Prometheus (for metrics)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: test-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./tests/config/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+    networks:
+      - test-network
+    profiles:
+      - monitoring
+
+  # Grafana (for dashboards)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: test-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./tests/config/grafana:/etc/grafana/provisioning
+    networks:
+      - test-network
+    profiles:
+      - monitoring
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
+  test-reports:
+    driver: local
+
+networks:
+  test-network:
+    driver: bridge

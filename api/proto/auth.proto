@@ -1,0 +1,143 @@
+syntax = "proto3";
+
+package api.auth.v1;
+
+option go_package = "device-maintenance-server/api/proto;authv1";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+// Authentication Service
+service AuthService {
+    // Authentication
+    rpc Login(LoginRequest) returns (LoginResponse);
+    rpc Logout(LogoutRequest) returns (google.protobuf.Empty);
+    rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
+    rpc ChangePassword(ChangePasswordRequest) returns (google.protobuf.Empty);
+    rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse);
+
+    // User management
+    rpc Register(RegisterRequest) returns (User);
+    rpc GetUser(GetUserRequest) returns (User);
+    rpc UpdateUser(UpdateUserRequest) returns (User);
+    rpc DeleteUser(DeleteUserRequest) returns (google.protobuf.Empty);
+    rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+
+    // Authorization
+    rpc HasPermission(HasPermissionRequest) returns (HasPermissionResponse);
+    rpc HasRole(HasRoleRequest) returns (HasRoleResponse);
+}
+
+message LoginRequest {
+    string username = 1;
+    string password = 2;
+}
+
+message LoginResponse {
+    string token = 1;
+    string refresh_token = 2;
+    int64 expires_in = 3;
+    User user = 4;
+}
+
+message LogoutRequest {
+    string user_id = 1;
+}
+
+message RefreshTokenRequest {
+    string refresh_token = 1;
+}
+
+message RefreshTokenResponse {
+    string token = 1;
+    int64 expires_in = 2;
+}
+
+message ChangePasswordRequest {
+    string user_id = 1;
+    string old_password = 2;
+    string new_password = 3;
+}
+
+message ValidateTokenRequest {
+    string token = 1;
+}
+
+message ValidateTokenResponse {
+    bool valid = 1;
+    string user_id = 2;
+    string username = 3;
+    repeated string roles = 4;
+    google.protobuf.Timestamp expires_at = 5;
+}
+
+message RegisterRequest {
+    string username = 1;
+    string email = 2;
+    string password = 3;
+    string full_name = 4;
+}
+
+message User {
+    string id = 1;
+    string username = 2;
+    string email = 3;
+    string full_name = 4;
+    string avatar = 5;
+    repeated string roles = 6;
+    bool is_active = 7;
+    google.protobuf.Timestamp last_login = 8;
+    google.protobuf.Timestamp created_at = 9;
+    google.protobuf.Timestamp updated_at = 10;
+}
+
+message GetUserRequest {
+    string user_id = 1;
+}
+
+message UpdateUserRequest {
+    string id = 1;
+    string username = 2;
+    string email = 3;
+    string full_name = 4;
+    string avatar = 5;
+    repeated string roles = 6;
+    bool is_active = 7;
+}
+
+message DeleteUserRequest {
+    string user_id = 1;
+}
+
+message ListUsersRequest {
+    string search = 1;
+    bool active = 2;
+    string role = 3;
+    int32 offset = 4;
+    int32 limit = 5;
+    string sort_by = 6;
+    string sort_order = 7;
+}
+
+message ListUsersResponse {
+    repeated User users = 1;
+    int64 total = 2;
+}
+
+message HasPermissionRequest {
+    string user_id = 1;
+    string permission = 2;
+}
+
+message HasPermissionResponse {
+    bool has_permission = 1;
+}
+
+message HasRoleRequest {
+    string user_id = 1;
+    string role = 2;
+}
+
+message HasRoleResponse {
+    bool has_role = 1;
+}
