@@ -16,7 +16,7 @@ NC='\033[0m' # No Color
 REPO_NAME="device-maintenance-system"
 REPO_DESCRIPTION="完整的设备运维管理系统 - Electron + React + Go"
 REPO_PRIVATE=false
-USERNAME="zkovps"  # 替换为您的GitHub用户名
+USERNAME="wilson323"  # 替换为您的GitHub用户名
 
 echo -e "${BLUE}创建GitHub仓库...${NC}"
 
